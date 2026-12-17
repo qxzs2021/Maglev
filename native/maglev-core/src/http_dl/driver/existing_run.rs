@@ -62,13 +62,15 @@ impl Downloads {
             let same_link = links.iter().chain(std::iter::once(&final_link)).any(|l| may_adopt(&side, l, origin.as_deref()));
             let held = side.resume_offset();
             let len = part.metadata().map(|m| m.len()).unwrap_or(0);
-            if same_link && held > 0 && len >= held && side.total == reply.info.size {
+            // A stream record of the same video is a different layout, never a single file's offset.
+            if same_link && side.stream.is_none() && held > 0 && len >= held && side.total == reply.info.size {
                 if origin.is_none() {
                     return Inspect::Adopt;
                 }
                 // A video's media link is signed anew on every read, so its validator may differ: the bytes just
-                // before the resume point are compared with the new link instead.
-                let ok = if side.validator == reply.info.validator {
+                // before the resume point are compared with the new link instead. Two links without a validator prove
+                // nothing either.
+                let ok = if side.validator.is_some() && side.validator == reply.info.validator {
                     true
                 } else {
                     let (off, n) = (held.saturating_sub(existing::SAMPLE_LEN), held.min(existing::SAMPLE_LEN));
