@@ -5,7 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useEngineActions, useEngineState } from '../../context/EngineContext';
 import { ThemeColors, spacing, type } from '../../constants/theme';
 import { haptic } from '../../constants/haptics';
-import { banners, copiedCopy, mobileDataLine, notices, streamSheet } from '../../constants/copy';
+import { banners, copiedCopy, mobileDataLine, notices, queueCopy, streamSheet } from '../../constants/copy';
 import { useCopied } from '../motion';
 import { probeErrorView } from '../../utils/downloadCopy';
 import { useDownloadAdmission } from '../../utils/useDownloadAdmission';
@@ -17,8 +17,9 @@ import { FloatingSheet, afterSheetCloses, NoteRow } from './FloatingSheet';
 import { useSettings } from '../../context/SettingsContext';
 import { streamHeaders } from './FoundDownload';
 import { probeStreamWithAgents, userAgentCandidates } from './streamProbe';
-import { SaveToChoice, useSaveRoot } from './SaveToChoice';
-import { saveFolder } from './saveTo';
+import { SaveToCard } from '../add/SaveToCard';
+import { useSaveTo } from '../add/useSaveTo';
+import { saveOptions } from '../../utils/saveChoice';
 import { pageUrlOption } from './pageUrlOption';
 import { audioLabel, buildSelection, defaultAudio, isAudioOnly, needsAudioPicker, pickStreamVariant, qualityLabel } from './streamChoice';
 import { preferredStreamName } from './defaultName';
@@ -59,12 +60,14 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
   if (item) last.current = item;
   const it = item ?? last.current;
 
-  // null = the default folder. Else the subfolder name typed for this download only.
   const [copiedNow, flashCopied] = useCopied();
-  const [sub, setSub] = useState<string | null>(null);
+  // Starts again for each stream tapped (set below, where the choice lives).
+  const resetSave = useRef(() => {});
   // Set before the first await, so a second tap in the same frame is ignored; a failed start clears it so Retry works.
   const startedRef = useRef(false);
   const [phase, setPhase] = useState<Phase>('probing');
+  /** The add in flight is Add to queue, so that button shows the wait and not Start. */
+  const [queuedAdd, setQueuedAdd] = useState(false);
   const [probe, setProbe] = useState<StreamProbe | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
   const [audioId, setAudioId] = useState<string | null>(null);
@@ -95,6 +98,7 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
     setMessage(null);
     setVariantId(null);
     setAudioId(null);
+    resetSave.current();
     const initial = preferredStreamName({
       pageTitle,
       itemPageTitle: item.pageTitle,
@@ -159,15 +163,15 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
   }, [pageTitle, item?.pageTitle, probe?.title, item?.name, item?.pageUrl, pageUrl, item]);
 
   const variant = probe?.variants.find((v) => v.id === variantId) ?? null;
-  const space = useDownloadAdmission(variant?.estBytes ?? null, item != null && phase === 'ready', { estimate: true });
-  const { doesntFit } = space;
   const sortEnabled = settings.storage.sortByType.enabled;
   const sortFolders = settings.storage.sortByType.folders;
   const previewFolder = sortEnabled ? (variant && isAudioOnly(variant) ? sortFolders.music : sortFolders.videos) : null;
 
-  const root = useSaveRoot();
-  const folder = sub != null && root ? saveFolder(root, sub) : null;
-  const folderMissing = sub != null && folder == null;
+  // Where this stream goes. The card shows it and Start sends exactly that (`save.target`).
+  const save = useSaveTo({ detectedFolder: previewFolder });
+  const space = useDownloadAdmission(variant?.estBytes ?? null, item != null && phase === 'ready', { estimate: true, folder: save.target.folder });
+  const { doesntFit } = space;
+  resetSave.current = () => save.select(null);
 
   // Declared before the early return: the sheet mounts with no item and gets one later, so a hook below it would change the hook count.
   const settleMorph = useMorphSettle();
@@ -176,12 +180,14 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
   const mobileNote = phase === 'ready' ? mobileDataLine(onMeteredNetwork, settings.network.wifiOnly, variant?.estBytes ?? null, false) : null;
   const askAudio = probe ? needsAudioPicker(variant, probe.audioTracks) : false;
 
-  const start = async () => {
+  // `queued` adds the stream paused ("Add to queue"): it waits on Transfers under Not started.
+  const start = async (queued = false) => {
     if (phase !== 'ready' || !probe || !variant) return;
     if (startedRef.current) return;
     startedRef.current = true;
     // A closed or re-probed sheet bumps the token and resets the ref itself, so a stale start must leave both alone.
     const mine = token.current;
+    setQueuedAdd(queued);
     setPhase('adding');
     setMessage(null);
     try {
@@ -196,18 +202,20 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
         ...pageUrlOption(it.pageUrl || pageUrl),
         ...statsOption(browserTag(getBrowserPrefs().privateBrowsing)),
         ...(clean ? { name: clean } : {}),
-        ...(folder ? { folder } : {}),
-        sort: !folder && sortEnabled,
+        ...saveOptions(save.target),
         stream: buildSelection(probe.kind, probe, variant, audioId),
+        ...(queued ? { paused: true, queued: true } : {}),
       });
       if (mine !== token.current) return;
       if (res.ok) {
         haptic('commit');
-        // The button has become the bar: let it finish before the sheet closes.
-        await settleMorph();
+        save.remember();
+        // Start has become the bar: let it finish before the sheet closes. Add to queue has no bar to wait for.
+        if (!queued) await settleMorph();
         if (mine !== token.current) return;
         (onStarted ?? onClose)();
-        afterSheetCloses(() => showNotice({ message: notices.browser.addedToTransfers }, 3000));
+        if (queued) afterSheetCloses(() => showNotice({ message: queueCopy.added }, 3000));
+        else afterSheetCloses(() => showNotice({ message: notices.browser.addedToTransfers }, 3000));
         return;
       }
       if (res.code === 'DUPLICATE') {
@@ -216,6 +224,7 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
         return;
       }
       haptic('fail');
+      save.noteAddFailure(res.code);
       setMessage(res.debugMessage || notices.inline.startDownloadFailed);
       startedRef.current = false;
       setPhase('ready');
@@ -292,7 +301,7 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
               editable={!adding}
               accessibilityLabel="File name"
             />
-            <SaveToChoice value={sub} onChange={setSub} root={root} previewFolder={previewFolder} disabled={adding} />
+            <SaveToCard save={save} disabled={adding} />
           </>
         ) : null}
 
@@ -314,10 +323,22 @@ export function StreamSheet({ item, pageTitle, userAgent = '', pageUrl = '', onC
             canRetry ? <Button label="Try again" onPress={() => setTries((n) => n + 1)} /> : <Button label="Close" onPress={onClose} />
           ) : (
             <View style={styles.startCell}>
-              <MorphButton label="Start" morphed={adding} disabled={phase !== 'ready' || !variant || doesntFit || folderMissing} onPress={() => void start()} />
+              <MorphButton label="Start" morphed={adding && !queuedAdd} disabled={phase !== 'ready' || !variant || doesntFit || save.blocked} onPress={() => void start()} />
             </View>
           )}
         </View>
+        {/* Its own row: three buttons side by side would not fit at large text sizes. It downloads nothing, so a full phone still allows it. */}
+        {phase === 'error' ? null : (
+          <Button
+            label={queueCopy.addToQueue}
+            variant="secondary"
+            size="lg"
+            fullWidth
+            loading={adding && queuedAdd}
+            disabled={(phase !== 'ready' && !(adding && queuedAdd)) || !variant || save.blocked}
+            onPress={() => void start(true)}
+          />
+        )}
       </View>
     </FloatingSheet>
   );
