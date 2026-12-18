@@ -9,7 +9,7 @@ import {
   settingsStore,
 } from 'maglev-engine';
 import { setHapticsEnabled } from '../constants/haptics';
-import { setLanguage } from '../i18n';
+import { setLanguage } from '../i18n/index.ts';
 import { getBrowserPrefs, subscribeBrowserPrefs } from '../utils/prefs/browser';
 import { getLinkDownloadPrefs, subscribeLinkDownloadPrefs } from '../utils/prefs/linkDownloads';
 

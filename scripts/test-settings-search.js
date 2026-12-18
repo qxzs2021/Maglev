@@ -518,7 +518,8 @@ async function main() {
     ["background", "notifications-progress"],
     ["stop seeding", "speed-stop-when-done"],
     ["stop uploading", "speed-share-for"],
-    ["language app", "subtitles-languages"],
+    // Since the Interface language switch exists, "language app" belongs to it; subtitle language order stays second.
+    ["language app", "appearance-language"],
     ["sound quality", "video-sites-audio-quality"],
     ["audio quality", "video-sites-audio-quality"],
     ["mp3", "video-sites-audio-format"],

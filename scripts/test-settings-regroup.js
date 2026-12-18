@@ -90,7 +90,7 @@ async function main() {
   check('assistant names Speed and sharing', /speed: 'Speed and sharing'/.test(read('utils/assistant/toolRunner.ts')));
 
   // Search index.
-  const { SETTINGS_INDEX } = await import(path.join(root, 'utils/settingsIndex.ts'));
+  const { SETTINGS_INDEX } = await import(pathToFileURL(path.join(root, 'utils/settingsIndex.ts')).href);
   const byId = new Map(SETTINGS_INDEX.map((e) => [e.id, e]));
   check('every index entry points at an existing page', SETTINGS_INDEX.every((e) => e.route || exists(`app/settings/${e.page}.tsx`)), SETTINGS_INDEX.filter((e) => !e.route && !exists(`app/settings/${e.page}.tsx`)).map((e) => e.id).join());
   const needSection = SETTINGS_INDEX.filter((e) => ['speed', 'downloads'].includes(e.page) && !(e.section && e.section.length));

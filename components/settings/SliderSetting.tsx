@@ -6,7 +6,7 @@ import { StepSlider } from '../ui';
 import { FocusAnchor, rowKey } from './settingsFocus';
 import { Caption, InputSheet } from './SettingsParts';
 import { nearestStop, stopPosition } from '../../utils/sliderStops';
-import { sourceValue } from '../../i18n';
+import { sourceValue } from '../../i18n/index.ts';
 
 export { nearestStop };
 

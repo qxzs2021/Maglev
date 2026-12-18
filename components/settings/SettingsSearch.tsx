@@ -6,7 +6,7 @@ import { ThemeColors, spacing, type } from '../../constants/theme';
 import { ListRow, TextField } from '../ui';
 import { Card } from './SettingsParts';
 import { SettingEntry, searchSettings } from '../../utils/settingsIndex';
-import { translate } from '../../i18n';
+import { translate } from '../../i18n/index.ts';
 
 /** Search field for the Settings tab. */
 export function SettingsSearchField({ query, onChangeQuery }: { query: string; onChangeQuery: (q: string) => void }) {

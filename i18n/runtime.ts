@@ -3,7 +3,7 @@
  * string that reaches a Text node or a display prop is looked up here and replaced at render
  * time. English is a no-op so the existing screens keep their exact copy.
  */
-import zh from './zh-CN.json';
+import zh from './zh-CN.json' with { type: 'json' };
 
 export type AppLanguage = 'en' | 'zh';
 

@@ -2,7 +2,7 @@
  * Searchable index of the settings rows and controls on every page in app/settings.
  * Used by the search box on the Settings tab. Titles are the visible labels.
  */
-import { getLanguage, translate } from '../i18n';
+import { getLanguage, translate } from '../i18n/index.ts';
 
 export interface SettingEntry {
   id: string;

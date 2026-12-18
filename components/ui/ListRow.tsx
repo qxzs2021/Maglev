@@ -7,7 +7,6 @@ import { PressableScale } from './PressableScale';
 import { ExperimentalTag } from './ExperimentalTag';
 import { FocusAnchor, rowKey } from '../settings/settingsFocus';
 import { RowTitleScope, useDebugButton } from '../../utils/debug/debugControls';
-import { sourceValue } from '../../i18n';
 
 export interface ListRowProps {
   title: string;
@@ -36,10 +35,8 @@ export interface ListRowProps {
 }
 
 export function ListRow(props: ListRowProps) {
-  // Search entries use the English source title, so the anchor must not follow the translated prop.
-  const anchorTitle = sourceValue(props, 'title', props.title);
   return (
-    <FocusAnchor anchorKey={rowKey(anchorTitle)}>
+    <FocusAnchor anchorKey={rowKey(props.title)}>
       <ListRowBody {...props} />
     </FocusAnchor>
   );
