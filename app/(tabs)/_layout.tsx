@@ -12,6 +12,7 @@ import { visibleTabs, type TabId } from '../../components/tabs/tabPrefs';
 import { useTabPrefs } from '../../components/tabs/tabPrefsStore';
 import { PRESS_SINK, animateTo, useReduceMotion } from '../../components/motion';
 import { useTheme } from '../../context/ThemeContext';
+import { translate } from '../../i18n';
 import { useAssistantPrefs } from '../../utils/prefs/assistantApp';
 import { ThemeColors, fontFamily, motion, spacing, type, withAlpha } from '../../constants/theme';
 import { badgeLabel, useFeedsNewCount } from '../../utils/feeds';
@@ -135,6 +136,8 @@ function TabButton({
 
 export default function TabLayout() {
   const tabBarStyle = useTabBarStyle();
+  // Subscribing to the theme makes the tab labels re-render when the UI language changes.
+  const { language } = useTheme();
 
   const assistant = useAssistantPrefs();
   const prefs = useTabPrefs();
@@ -143,24 +146,28 @@ export default function TabLayout() {
   // Count from stored data now, and again when the app returns to the foreground.
   useEffect(() => startFeedsBadge(), []);
 
-  const tab = (name: string, title: string, icon: TabIcon, hidden = false, freeze = false, badge = 0, dot = false) => (
-    <Tabs.Screen
-      name={name}
-      activityEnabled={freeze}
-      options={
-        hidden
-          ? // href null removes the tab entirely (Settings > Assistant off). expo-router throws if
-            // href and tabBarButton are set together (TabsClient processScreens), so a hidden tab has no button.
-            { href: null, title }
-          : {
-              title,
-              tabBarAccessibilityLabel: title,
-              // TabButton draws the icon and label itself (see the note on TabButton).
-              tabBarButton: (props) => <TabButton {...props} icon={icon} title={title} badge={badge} dot={dot} />,
-            }
-      }
-    />
-  );
+  const tab = (name: string, title: string, icon: TabIcon, hidden = false, freeze = false, badge = 0, dot = false) => {
+    // options is a plain object, so the JSX text layer does not see its title; translate it here.
+    const label = language === 'en' ? title : translate(title);
+    return (
+      <Tabs.Screen
+        name={name}
+        activityEnabled={freeze}
+        options={
+          hidden
+            ? // href null removes the tab entirely (Settings > Assistant off). expo-router throws if
+              // href and tabBarButton are set together (TabsClient processScreens), so a hidden tab has no button.
+              { href: null, title }
+            : {
+                title: label,
+                tabBarAccessibilityLabel: label,
+                // TabButton draws the icon and label itself (see the note on TabButton).
+                tabBarButton: (props) => <TabButton {...props} icon={icon} title={label} badge={badge} dot={dot} />,
+              }
+        }
+      />
+    );
+  };
 
   // One Tabs.Screen per tab, rendered in the saved order (the bar follows child order). A tab that
   // is off, or the Assistant while Settings > Assistant is off, has href null and no button.

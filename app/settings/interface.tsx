@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { AccentName, AppearanceMode } from 'maglev-engine';
+import { AccentName, AppearanceMode, AppLanguage } from 'maglev-engine';
 import { useSettings } from '../../context/SettingsContext';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeColors, accents, radius, spacing, touch, type } from '../../constants/theme';
@@ -15,9 +15,15 @@ import { fontStyleCopy, tabsCopy } from '../../constants/copy';
 import { haptic, setHapticsEnabled } from '../../constants/haptics';
 import { DensityThumb } from '../../components/settings/DensityThumb';
 import { DensitySheet } from '../../components/settings/DensitySheet';
+import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 import { TabsSection } from '../../components/tabs/TabsSection';
 import { AppIconSection } from '../../components/settings/AppIconSection';
 import type { PixelIconName } from '../../components/PixelIcon';
+
+const LANGUAGES: readonly { value: AppLanguage; label: string }[] = [
+  { value: 'en', label: 'English' },
+  { value: 'zh', label: '简体中文' },
+];
 
 const MODES = [
   { value: 'oled', label: 'OLED' },
@@ -65,6 +71,18 @@ export default function InterfaceSettings() {
     <SettingsPage title="Appearance">
       <Stack.Screen options={{ headerShown: false }} />
       <Card>
+        <FocusAnchor anchorKey={rowKey('Language')}>
+          <View style={s.block}>
+            <Text style={s.label}>Language</Text>
+            <SegmentedControl<AppLanguage>
+              options={LANGUAGES}
+              value={a.language}
+              onChange={(language) => set({ language })}
+              accessibilityLabel="Language"
+            />
+            <Caption>Changes the language of menus and labels. The text of downloaded pages stays as it is.</Caption>
+          </View>
+        </FocusAnchor>
         <View style={s.block}>
           <Text style={s.label}>Mode</Text>
           <SegmentedControl<AppearanceMode>

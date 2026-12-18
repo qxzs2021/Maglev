@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SETTINGS_INDEX } from '../../utils/settingsIndex';
 import { FocusAnchor, SettingsFocusProvider, rowKey } from './settingsFocus';
 import { useTheme } from '../../context/ThemeContext';
+import { sourceValue } from '../../i18n';
 import { ThemeColors, radius, spacing, type } from '../../constants/theme';
 import { Button, Chip, Screen, SectionHeader, Sheet, TextField } from '../ui';
 import type { TextFieldRef } from '../ui/TextField';
@@ -98,15 +99,7 @@ export function Section({ title, caption, children }: { title: string; caption?:
 const sectionStyle: StyleProp<ViewStyle> = { gap: spacing.sm };
 
 /** A labelled group of Chips for picking one value. */
-export function ChipGroup<T extends string | number>({
-  label,
-  caption,
-  options = [],
-  value = null,
-  onChange,
-  minChipWidth,
-  control,
-}: {
+export function ChipGroup<T extends string | number>(props: {
   label: string;
   caption?: string;
   options?: readonly { value: T; label: string }[];
@@ -117,10 +110,13 @@ export function ChipGroup<T extends string | number>({
   /** A floor for each chip's width. A one-character label ("1") leaves a chip narrower than the 44 dp touch target. */
   minChipWidth?: number;
 }) {
+  const { label, caption, options = [], value = null, onChange, minChipWidth, control } = props;
   const { colors } = useTheme();
   const s = useMemo(() => makeStyles(colors), [colors]);
+  // Search entries use the English source label, so the anchor must not follow the translated prop.
+  const anchorLabel = sourceValue(props, 'label', label);
   return (
-    <FocusAnchor anchorKey={rowKey(label)}>
+    <FocusAnchor anchorKey={rowKey(anchorLabel)}>
       <View style={s.group} accessibilityRole={control ? undefined : "radiogroup"} accessibilityLabel={control ? undefined : label}>
         <Text style={s.groupLabel}>{label}</Text>
         {control ?? (

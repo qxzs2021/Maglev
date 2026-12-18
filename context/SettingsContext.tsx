@@ -9,6 +9,7 @@ import {
   settingsStore,
 } from 'maglev-engine';
 import { setHapticsEnabled } from '../constants/haptics';
+import { setLanguage } from '../i18n';
 import { getBrowserPrefs, subscribeBrowserPrefs } from '../utils/prefs/browser';
 import { getLinkDownloadPrefs, subscribeLinkDownloadPrefs } from '../utils/prefs/linkDownloads';
 
@@ -29,6 +30,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const initial = settingsStore.getSettings();
     // Child effects run before this provider's effect, so set the flag now: an early buzz must obey a saved "off".
     setHapticsEnabled(initial.appearance.vibration);
+    setLanguage(initial.appearance.language ?? 'en');
     return initial;
   });
 
@@ -41,6 +43,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     // Subscribe to store updates (< 1ms dispatch)
     const unsubscribe = settingsStore.subscribe((newSettings) => {
+      setLanguage(newSettings.appearance.language ?? 'en');
       setSettings(newSettings);
       maglevEngine.applySettings(newSettings);
     });
@@ -111,6 +114,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const updateSettings = useCallback(
     (updater: Partial<MaglevSettings> | ((prev: MaglevSettings) => Partial<MaglevSettings>)) => {
       const updated = settingsStore.updateSettings(updater);
+      setLanguage(updated.appearance.language ?? 'en');
       setSettings(updated);
     },
     []
@@ -118,6 +122,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const resetSettings = useCallback(() => {
     const reset = settingsStore.resetToDefaults();
+    setLanguage(reset.appearance.language ?? 'en');
     setSettings(reset);
   }, []);
 

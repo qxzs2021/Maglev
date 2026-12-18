@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { useSettings } from './SettingsContext';
 import { FontStyleName, resolveFontStyle } from '../constants/fontStyles';
+import type { AppLanguage } from 'maglev-engine';
 import {
   AccentName,
   DEFAULT_ACCENT,
@@ -26,6 +27,8 @@ export interface Theme {
   mode: ThemeMode;
   accent: AccentName;
   fontStyle: FontStyleName;
+  /** Current UI language. Included in the theme value so every consumer re-renders on a switch. */
+  language: AppLanguage;
   dark: boolean;
   spacing: Spacing;
   radius: Radius;
@@ -53,6 +56,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const rawMode = appearance.mode;
   const rawAccent = appearance.accent;
   const fontStyle = resolveFontStyle(appearance.fontStyle);
+  const language: AppLanguage = appearance.language === 'zh' ? 'zh' : 'en';
 
   const value = useMemo<Theme>(() => {
     const mode: ThemeMode =
@@ -74,13 +78,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       mode,
       accent,
       fontStyle,
+      language,
       dark: isDarkMode(mode),
       spacing,
       radius,
       type,
       touch,
     };
-  }, [rawMode, rawAccent, legacyTheme, system, fontStyle]);
+  }, [rawMode, rawAccent, legacyTheme, system, fontStyle, language]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };

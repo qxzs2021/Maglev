@@ -6,6 +6,7 @@ import { StepSlider } from '../ui';
 import { FocusAnchor, rowKey } from './settingsFocus';
 import { Caption, InputSheet } from './SettingsParts';
 import { nearestStop, stopPosition } from '../../utils/sliderStops';
+import { sourceValue } from '../../i18n';
 
 export { nearestStop };
 
@@ -31,18 +32,7 @@ export interface SliderTyping {
  * stop and the text keeps the exact value); `customLabel` adds a plain "Custom" button for the same field. A slider
  * with few stops names each stop under the track; without `typing` the stops are the only values.
  */
-export function SliderSetting({
-  label,
-  caption,
-  stops,
-  value,
-  format,
-  onChange,
-  typing,
-  customLabel,
-  stopLabels,
-  exactPosition,
-}: {
+export function SliderSetting(props: {
   label: string;
   caption?: string;
   stops: readonly number[];
@@ -58,14 +48,17 @@ export function SliderSetting({
   /** A saved value between two stops rests the thumb between them, not on the nearer stop. */
   exactPosition?: boolean;
 }) {
+  const { label, caption, stops, value, format, onChange, typing, customLabel, stopLabels, exactPosition } = props;
   const { colors } = useTheme();
   const s = useMemo(() => makeStyles(colors), [colors]);
   const [open, setOpen] = useState(false);
   const text = format(value);
   const at = nearestStop(stops, value);
   const labels = stopLabels ?? (stops.length <= MAX_LABELLED ? stops.map(format) : undefined);
+  // Search entries use the English source label, so the anchor must not follow the translated prop.
+  const anchorLabel = sourceValue(props, 'label', label);
   return (
-    <FocusAnchor anchorKey={rowKey(label)}>
+    <FocusAnchor anchorKey={rowKey(anchorLabel)}>
       <View style={s.group}>
         <View style={s.head}>
           <Text style={s.label}>{label}</Text>

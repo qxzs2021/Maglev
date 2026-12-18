@@ -151,11 +151,16 @@ export interface StorageSettings {
   sortByType: SortByTypeSettings;
 }
 
+/** UI language. English is the source language; Chinese is applied at render time. UI only. */
+export type AppLanguage = 'en' | 'zh';
+
 export interface AppearanceSettings {
   /** @deprecated use mode */
   theme: ThemeMode;
   mode: AppearanceMode;
   accent: AccentName;
+  /** Menus and labels language. UI only: never reaches the engine. */
+  language: AppLanguage;
   telemetryDensity: TelemetryDensity;
   fontStyle: FontStyle;
   /** Transfers screen: show the total speeds strip with Pause all / Resume all. Off by default. */
@@ -268,6 +273,7 @@ export const DEFAULT_SETTINGS: MaglevSettings = {
     theme: 'TACTICAL_DARK',
     mode: 'oled',
     accent: 'lime',
+    language: 'en',
     telemetryDensity: 'COMPACT',
     fontStyle: 'clean',
     showSpeedTotals: false,

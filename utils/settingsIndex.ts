@@ -2,7 +2,7 @@
  * Searchable index of the settings rows and controls on every page in app/settings.
  * Used by the search box on the Settings tab. Titles are the visible labels.
  */
-
+import { getLanguage, translate } from '../i18n';
 
 export interface SettingEntry {
   id: string;
@@ -418,6 +418,15 @@ const ALL_SETTINGS: SettingEntry[] = [
   ),
 
   // Appearance
+  e(
+    "appearance-language",
+    "Language",
+    "interface",
+    "Appearance",
+    ["language", "english", "chinese", "中文", "简体中文", "language switch", "locale", "app language", "界面语言"],
+    undefined,
+    { lead: ["language", "language switch", "app language", "界面语言"] },
+  ),
   e(
     "appearance-mode",
     "Mode",
@@ -3526,6 +3535,32 @@ function better(a: Score, b: Score): boolean {
   return a.order < b.order;
 }
 
+/** Chinese entries are built once per entry: translated title/keywords plus the English originals so both queries work. */
+const zhCache = new WeakMap<SettingEntry, SettingEntry>();
+
+function localizedEntry(entry: SettingEntry): SettingEntry {
+  if (getLanguage() !== 'zh') return entry;
+  let zh = zhCache.get(entry);
+  if (!zh) {
+    zh = {
+      ...entry,
+      title: translate(entry.title),
+      pageTitle: translate(entry.pageTitle),
+      section: entry.section ? translate(entry.section) : entry.section,
+      keywords: [
+        ...entry.keywords.map((k) => translate(k)),
+        ...entry.keywords,
+        entry.title,
+        entry.pageTitle,
+        entry.section ?? '',
+      ].filter(Boolean),
+      lead: entry.lead ? [...entry.lead.map((l) => translate(l)), ...entry.lead] : undefined,
+    };
+    zhCache.set(entry, zh);
+  }
+  return zh;
+}
+
 /**
  * Settings whose title, keywords, section or page match the query.
  *
@@ -3564,10 +3599,11 @@ export function searchSettings(
 
   const scored: { entry: SettingEntry; score: Score }[] = [];
   index.forEach((entry, order) => {
-    const f = fieldsOf(entry);
-    const titleLength = norm(entry.title).length;
+    const shown = localizedEntry(entry);
+    const f = fieldsOf(shown);
+    const titleLength = norm(shown.title).length;
     const exact = f.title.flat === queryFlat ? 0 : f.title.flat.startsWith(queryFlat) ? 1 : 2;
-    const lead = entry.lead?.some((l) => norm(l) === joined) ? 1 : 0;
+    const lead = shown.lead?.some((l) => norm(l) === joined) ? 1 : 0;
     let best: Score | null = null;
 
     if (matchable.length > 0) {
